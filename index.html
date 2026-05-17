@@ -1,0 +1,727 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Structural Strength Assessment</title>
+  <style>
+    /* ── Reset ────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, "Segoe UI", system-ui, sans-serif;
+      background: #fff;
+      color: #111;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ── Screens ──────────────────────────────────────────────── */
+    .screen { display: none; min-height: 100vh; }
+    .screen.active { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    #screen-assessment.active,
+    #screen-results.active { justify-content: flex-start; }
+
+    /* ══════════════════════════════════════════════════════════
+       WELCOME
+    ══════════════════════════════════════════════════════════ */
+    .welcome-wrap {
+      width: 100%; max-width: 460px;
+      padding: 3rem 1.5rem;
+      text-align: center;
+    }
+    .welcome-tag {
+      display: inline-block;
+      border: 1px solid #ddd;
+      border-radius: 20px;
+      padding: 5px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #666;
+      letter-spacing: .04em;
+      margin-bottom: 2rem;
+    }
+    .welcome-title {
+      font-size: clamp(2.2rem, 8vw, 3rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -.02em;
+      margin-bottom: .9rem;
+      color: #111;
+    }
+    .welcome-title em { font-style: normal; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 4px; }
+    .welcome-subtitle {
+      font-size: 16px;
+      color: #666;
+      line-height: 1.75;
+      margin-bottom: 2.25rem;
+    }
+    .pillar-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 2.25rem;
+      text-align: left;
+    }
+    .pillar-chip {
+      border: 1px solid #e5e5e5;
+      border-radius: 10px;
+      padding: 12px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #fafafa;
+    }
+    .pillar-chip-emoji { font-size: 18px; }
+    .pillar-chip-label { font-size: 13px; font-weight: 600; color: #333; line-height: 1.3; }
+    .btn-start {
+      width: 100%;
+      padding: 17px;
+      background: #111;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      letter-spacing: .01em;
+      transition: background .15s, transform .15s;
+      font-family: inherit;
+    }
+    .btn-start:hover { background: #333; transform: translateY(-1px); }
+    .welcome-meta { font-size: 13px; color: #aaa; margin-top: .9rem; }
+
+    /* ══════════════════════════════════════════════════════════
+       PROGRESS HEADER
+    ══════════════════════════════════════════════════════════ */
+    .progress-header {
+      position: sticky; top: 0; z-index: 10;
+      width: 100%;
+      background: rgba(255,255,255,.95);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid #efefef;
+    }
+    .progress-track { height: 3px; background: #efefef; }
+    .progress-fill  { height: 100%; width: 0%; background: #111; border-radius: 2px; transition: width .35s ease; }
+    .progress-row   {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 13px 20px; max-width: 680px; margin: 0 auto;
+    }
+    .progress-dots  { display: flex; gap: 6px; align-items: center; }
+    .dot { height: 7px; border-radius: 4px; transition: all .3s ease; }
+    .dot.done   { width: 7px;  background: #ccc; }
+    .dot.active { width: 22px; background: #111; }
+    .dot.todo   { width: 7px;  background: #e5e5e5; }
+    .progress-count { font-size: 13px; color: #aaa; font-weight: 600; }
+
+    /* ══════════════════════════════════════════════════════════
+       ASSESSMENT
+    ══════════════════════════════════════════════════════════ */
+    .assessment-wrap { width: 100%; max-width: 620px; margin: 0 auto; padding: 2rem 1.25rem 8rem; }
+
+    .section-header {
+      background: #fafafa;
+      border: 1px solid #e5e5e5;
+      border-radius: 14px;
+      padding: 20px 22px;
+      margin-bottom: 1.5rem;
+    }
+    .section-number { font-size: 11px; font-weight: 700; color: #aaa; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 4px; }
+    .section-title  { font-size: 1.5rem; font-weight: 800; color: #111; letter-spacing: -.01em; margin-bottom: 4px; }
+    .section-tagline{ font-size: 14px; color: #888; line-height: 1.5; }
+
+    /* question */
+    .question-block { margin-bottom: 12px; }
+
+    .test-callout {
+      background: #f5f5f5;
+      border: 1px solid #e0e0e0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      display: flex; align-items: flex-start; gap: 10px;
+      margin-bottom: 8px;
+    }
+    .test-callout p { font-size: 13px; font-weight: 600; color: #555; line-height: 1.45; }
+
+    .question-card {
+      background: #fff;
+      border: 1px solid #e8e8e8;
+      border-radius: 14px;
+      padding: 18px 20px;
+    }
+    .question-text {
+      font-size: 16px; font-weight: 600; color: #111;
+      line-height: 1.6; margin-bottom: 14px;
+    }
+    .q-badge {
+      display: inline-block;
+      background: #f0f0f0;
+      color: #666;
+      border-radius: 6px;
+      font-size: 11px; font-weight: 700;
+      padding: 2px 8px;
+      margin-right: 8px;
+      vertical-align: middle;
+      letter-spacing: .03em;
+    }
+    .question-note {
+      font-size: 13px; color: #aaa;
+      font-style: italic; line-height: 1.55;
+      margin-bottom: 14px;
+    }
+    .options { display: flex; flex-direction: column; gap: 7px; }
+
+    .option-btn {
+      width: 100%;
+      padding: 14px 16px;
+      border: 1.5px solid #e5e5e5;
+      border-radius: 10px;
+      background: #fff;
+      color: #333;
+      font-size: 15px; font-weight: 500;
+      text-align: left;
+      cursor: pointer;
+      display: flex; align-items: center; gap: 12px;
+      transition: border-color .15s, background .15s;
+      min-height: 50px;
+      font-family: inherit;
+    }
+    .option-btn:hover { border-color: #aaa; background: #fafafa; }
+    .option-btn.selected {
+      border-color: #111;
+      background: #f5f5f5;
+      color: #111;
+      font-weight: 700;
+    }
+    .option-radio {
+      width: 20px; height: 20px; border-radius: 50%;
+      border: 1.5px solid #ccc;
+      background: transparent;
+      flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 800; color: #fff;
+      transition: all .15s;
+    }
+    .option-radio.checked { background: #111; border-color: #111; }
+
+    /* continue */
+    .btn-continue {
+      width: 100%; padding: 17px;
+      border-radius: 12px; border: none;
+      font-size: 16px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+      margin-top: 1.5rem;
+      transition: all .2s;
+    }
+    .btn-continue.ready  { background: #111; color: #fff; }
+    .btn-continue.ready:hover { background: #333; transform: translateY(-1px); }
+    .btn-continue.locked { background: #f3f3f3; color: #bbb; cursor: not-allowed; }
+
+    /* ══════════════════════════════════════════════════════════
+       RESULTS
+    ══════════════════════════════════════════════════════════ */
+    .results-wrap { width: 100%; max-width: 620px; margin: 0 auto; padding: 2.5rem 1.25rem 7rem; }
+
+    .overall-card {
+      background: #111;
+      border-radius: 18px;
+      padding: 32px 28px;
+      margin-bottom: 1.25rem;
+      text-align: center;
+      color: #fff;
+    }
+    .overall-eyebrow { font-size: 12px; font-weight: 700; color: #888; letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+    .overall-score-row { display: flex; align-items: flex-end; justify-content: center; gap: 6px; margin-bottom: 12px; }
+    .overall-score  { font-size: 6rem; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
+    .overall-denom  { font-size: 2rem; color: #555; font-weight: 400; padding-bottom: 10px; }
+    .overall-status-badge {
+      display: inline-block;
+      border: 1.5px solid #444;
+      border-radius: 8px;
+      padding: 6px 16px;
+      font-size: 13px; font-weight: 700;
+      color: #ccc;
+      margin-bottom: 16px;
+    }
+    .overall-summary { font-size: 15px; color: #aaa; line-height: 1.7; max-width: 360px; margin: 0 auto; }
+    .overall-summary strong { color: #fff; }
+
+    /* mini strip */
+    .mini-strip {
+      display: grid; grid-template-columns: repeat(4, 1fr);
+      gap: 8px; margin-bottom: 1.5rem;
+    }
+    .mini-card {
+      background: #fafafa;
+      border: 1px solid #e5e5e5;
+      border-radius: 12px;
+      padding: 14px 8px; text-align: center;
+    }
+    .mini-emoji { font-size: 18px; display: block; }
+    .mini-score { font-size: 1.7rem; font-weight: 800; display: block; margin-top: 3px; color: #111; letter-spacing: -.02em; }
+    .mini-label { font-size: 11px; color: #aaa; font-weight: 600; display: block; margin-top: 3px; }
+
+    /* section heading */
+    .results-heading { font-size: 1.3rem; font-weight: 800; color: #111; margin: 0 0 1rem; letter-spacing: -.01em; }
+
+    /* pillar card */
+    .pillar-card {
+      background: #fff;
+      border: 1px solid #e5e5e5;
+      border-radius: 14px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .pillar-body { padding: 20px 22px; }
+    .pillar-row  { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+    .pillar-left { flex: 1; }
+    .pillar-name-row { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
+    .pillar-emoji { font-size: 18px; }
+    .pillar-name  { font-size: 1.1rem; font-weight: 800; color: #111; letter-spacing: -.01em; }
+    .pillar-tagline { font-size: 13px; color: #999; }
+    .pillar-score-wrap { text-align: right; margin-left: 16px; flex-shrink: 0; }
+    .pillar-score { font-size: 2.8rem; font-weight: 800; color: #111; line-height: 1; letter-spacing: -.02em; }
+    .pillar-denom { font-size: 12px; color: #bbb; margin-top: 2px; }
+
+    /* score bar */
+    .bar-track { height: 6px; background: #f0f0f0; border-radius: 3px; margin-bottom: 14px; }
+    .bar-fill  { height: 100%; background: #111; border-radius: 3px; transition: width 1.2s ease; }
+
+    /* status badge — monochrome differentiation by style */
+    .status-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      border-radius: 7px; padding: 5px 12px;
+      font-size: 13px; font-weight: 700;
+      border: 1.5px solid;
+    }
+    .badge-ready  { background: #111; color: #fff; border-color: #111; }
+    .badge-amber  { background: #fff; color: #555; border-color: #bbb; }
+    .badge-red    { background: #fff; color: #111; border-color: #111; border-style: dashed; }
+
+    /* recommendation */
+    .rec-toggle {
+      width: 100%; background: #fafafa;
+      border: none; border-top: 1px solid #efefef;
+      padding: 13px 22px;
+      display: flex; justify-content: space-between; align-items: center;
+      color: #666; font-size: 14px; font-weight: 700;
+      cursor: pointer; font-family: inherit;
+      transition: background .15s;
+    }
+    .rec-toggle:hover { background: #f3f3f3; }
+    .arrow { transition: transform .2s; display: inline-block; }
+    .rec-body { display: none; padding: 16px 22px; background: #fafafa; border-top: 2px solid #e5e5e5; }
+    .rec-body.open { display: block; }
+    .rec-text { font-size: 15px; color: #444; line-height: 1.75; }
+
+    /* retake */
+    .retake-wrap { margin-top: 2.5rem; text-align: center; }
+    .btn-retake {
+      background: transparent; border: 1.5px solid #ddd;
+      color: #aaa; padding: 13px 28px; border-radius: 10px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      font-family: inherit; transition: all .2s;
+    }
+    .btn-retake:hover { border-color: #999; color: #666; }
+
+    .science-footer { font-size: 12px; color: #ccc; text-align: center; margin-top: 2rem; line-height: 1.9; }
+
+    /* ── Responsive ───────────────────────────────────────────── */
+    @media (max-width: 420px) {
+      .pillar-grid { grid-template-columns: 1fr; }
+      .mini-strip  { grid-template-columns: repeat(2, 1fr); }
+      .overall-score { font-size: 5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════════════
+     WELCOME
+══════════════════════════════════════════════════════════════ -->
+<div id="screen-welcome" class="screen active">
+  <div class="welcome-wrap">
+
+    <span class="welcome-tag">🔬 Science-backed · Free · No internet needed</span>
+
+    <h1 class="welcome-title">
+      Is your body built<br><em>to last?</em>
+    </h1>
+
+    <p class="welcome-subtitle">
+      A 5-minute structural check-up across four key foundations — for anyone who trains, at any age, any level.
+    </p>
+
+    <div class="pillar-grid">
+      <div class="pillar-chip">
+        <span class="pillar-chip-emoji">🔗</span>
+        <span class="pillar-chip-label">Tendon Integrity</span>
+      </div>
+      <div class="pillar-chip">
+        <span class="pillar-chip-emoji">🔄</span>
+        <span class="pillar-chip-label">Joint Mobility</span>
+      </div>
+      <div class="pillar-chip">
+        <span class="pillar-chip-emoji">📐</span>
+        <span class="pillar-chip-label">Postural Alignment</span>
+      </div>
+      <div class="pillar-chip">
+        <span class="pillar-chip-emoji">⚡</span>
+        <span class="pillar-chip-label">Motor Control</span>
+      </div>
+    </div>
+
+    <button class="btn-start" onclick="startAssessment()">Start My Assessment →</button>
+    <p class="welcome-meta">18 questions · 4 sections · ~5 minutes</p>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     ASSESSMENT
+══════════════════════════════════════════════════════════════ -->
+<div id="screen-assessment" class="screen">
+  <div class="progress-header">
+    <div class="progress-track">
+      <div class="progress-fill" id="progress-fill"></div>
+    </div>
+    <div class="progress-row">
+      <div class="progress-dots" id="progress-dots"></div>
+      <span class="progress-count" id="progress-count"></span>
+    </div>
+  </div>
+  <div class="assessment-wrap" id="assessment-content"></div>
+</div>
+
+<!-- ══════════════════════════════════════════════════════════════
+     RESULTS
+══════════════════════════════════════════════════════════════ -->
+<div id="screen-results" class="screen">
+  <div class="results-wrap" id="results-content"></div>
+</div>
+
+<script>
+// ─── Data ─────────────────────────────────────────────────────────────────────
+
+const SECTIONS = [
+  {
+    id: "tendon", number: 1, title: "Tendon Integrity", emoji: "🔗",
+    tagline: "How well your connective tissue handles training load",
+    questions: [
+      { id:"t1", text:"Do you experience lingering joint pain 24–48 hours after training?",                                                                       options:["Never","Sometimes","Often"],                                   scores:[2,1,0] },
+      { id:"t2", text:"Do you feel sharp pain at specific spots — like your wrist, elbow, or shoulder — during movement?",                                        options:["Never","Sometimes","Often"],                                   scores:[2,1,0] },
+      { id:"t3", text:"Does joint discomfort ease off mid-session, but come back worse afterward?",                                                               options:["Never","Sometimes","Often"],                                   scores:[2,1,0], note:"This is a known indicator of reactive tendinopathy — Cook & Purdam, 2009" },
+      { id:"t4", text:"Do your joints feel stiff or achy first thing in the morning?",                                                                           options:["Never","Sometimes","Often"],                                   scores:[2,1,0] },
+      { id:"t5", text:"Hold a push-up plank for 30 seconds. Do you feel any wrist discomfort?",                                                                  options:["No discomfort","Mild discomfort","Pain or I can't hold it"],    scores:[2,1,0], isTest:true },
+      { id:"t6", text:"Do 5 slow bicep curls using bodyweight (bring your hand to your shoulder). Any elbow pain?",                                              options:["No pain","Mild discomfort","Pain or I can't do it"],           scores:[2,1,0], isTest:true },
+    ]
+  },
+  {
+    id: "mobility", number: 2, title: "Joint Mobility", emoji: "🔄",
+    tagline: "Your range of motion through the joints that matter most",
+    questions: [
+      { id:"m1", text:"SHOULDER — Wall angel: slide your arms up a wall keeping your lower back, upper back, and arms all touching it throughout.",               options:["Full contact throughout","Some gaps appear","I can't keep contact"],             scores:[2,1,0], isTest:true },
+      { id:"m2", text:"WRIST — Place both palms flat on the floor, fingers pointing forward, and lean gently forward. Any pain or restriction?",                  options:["No pain, full range","Mild discomfort","Pain or very restricted"],              scores:[2,1,0], isTest:true },
+      { id:"m3", text:"HIP — Hold a deep squat with your heels flat on the ground for 30 seconds.",                                                               options:["Yes, comfortably","Heels rise or I need support","I can't get into position"],   scores:[2,1,0], isTest:true },
+      { id:"m4", text:"THORACIC SPINE — Sit cross-legged and rotate your upper body 45° each way. Does your lower back stay still?",                             options:["Yes, free and equal both ways","Some restriction","Significant limitation"],     scores:[2,1,0], isTest:true },
+    ]
+  },
+  {
+    id: "posture", number: 3, title: "Postural Alignment", emoji: "📐",
+    tagline: "How your body stacks up and compensates under load",
+    questions: [
+      { id:"p1", text:"WALL TEST — Stand with your back against a wall. Does the back of your head touch it naturally, without forcing?",                         options:["Yes, naturally","Only if I tuck my chin","No, it doesn't reach"],  scores:[2,1,0], isTest:true },
+      { id:"p2", text:"WALL TEST — Same position. Can you fit just one flat hand in the gap between your lower back and the wall?",                               options:["Yes, it fits snugly","The gap is too large","There's no gap"],     scores:[2,1,0], isTest:true },
+      { id:"p3", text:"During push-ups, do you notice your lower back working harder than your core?",                                                            options:["Never","Sometimes","Often"],                                      scores:[2,1,0] },
+      { id:"p4", text:"When you do rows or pull-ups, does one shoulder tend to take over or rise higher than the other?",                                         options:["Never","Sometimes","Often"],                                      scores:[2,1,0] },
+      { id:"p5", text:"Do you get lower back discomfort during or after leg raises or hollow body holds?",                                                        options:["Never","Sometimes","Often"],                                      scores:[2,1,0] },
+    ]
+  },
+  {
+    id: "motor", number: 4, title: "Motor Control", emoji: "⚡",
+    tagline: "How well your nervous system coordinates movement",
+    questions: [
+      { id:"mc1", text:"BALANCE TEST — Stand on one leg, close your eyes. Can you hold steady for 30 seconds on both sides?",                                    options:["Yes, both sides","One side only","Neither side"],                                  scores:[2,1,0], isTest:true },
+      { id:"mc2", text:"PUSH-UP TEST — Lower yourself to the floor in a full 5 seconds. Do your shoulder blades stay flat with no winging?",                     options:["Yes, fully controlled","Slight winging","Clear winging or my back sags"],        scores:[2,1,0], isTest:true },
+      { id:"mc3", text:"HOLLOW BODY TEST — Press your lower back into the floor and extend your arms and legs. Can you hold for 20 seconds?",                    options:["Yes, stable throughout","My lower back lifts slightly","I can't hold it"],        scores:[2,1,0], isTest:true },
+    ]
+  }
+];
+
+const RECS = {
+  tendon: {
+    green: "Your tendons are handling training load well. Keep your current tempo discipline and avoid rushing into new skill progressions — the habits that got you here are the ones that will keep you there.",
+    amber: "Some early stress signals are present. Add a 3–4 second lowering phase to all your movements and step back from any rapid or explosive loading until these ease off.",
+    red:   "Tendon health is your number one priority. Based on Cook & Purdam's continuum model (2009), tendons at this stage respond best to isometric holds and reduced volume — not rest, but smarter loading. Address this before progressing anything else."
+  },
+  mobility: {
+    green: "Your joint mobility is doing its job well. Keep 10 minutes of joint prep before sessions to protect this foundation as your training progresses.",
+    amber: "Some joints are limiting your movement quality without you fully realising it. Add targeted prep for the specific joints that showed restriction — your performance will improve directly as a result.",
+    red:   "Mobility is currently your structural ceiling. Behm & Chaouachi (2011) confirmed that restricted range directly reduces force output. A daily mobility practice must come before any increases in training volume."
+  },
+  posture: {
+    green: "Your postural alignment is well managed. Keep including scapular and core activation work in your training to protect this standard long-term.",
+    amber: "Postural compensations are present and quietly reducing your output. Prioritise wall angels, dead bugs, and chin tucks — these are performance tools, not just corrective exercises.",
+    red:   "Postural patterns are actively limiting both strength and safety. Hansraj (2014) showed that forward head posture adds the equivalent of 60lbs of load to the cervical spine. Daily corrective work is non-negotiable before any load progression."
+  },
+  motor: {
+    green: "Your motor control is strong. Your nervous system is recruiting muscles efficiently — a significant asset as you move toward more advanced calisthenics skills and progressions.",
+    amber: "Motor control gaps are present and limiting your technique quality. Slow every movement down, pause at the hardest point, and consciously direct your attention toward the muscle that should be working.",
+    red:   "Motor control is your foundation priority. Sale (1988) confirmed that neural adaptation comes before muscle growth. Spend 2–4 weeks on slow, deliberate technique work before pushing any volume or progression."
+  }
+};
+
+// ─── State ────────────────────────────────────────────────────────────────────
+
+let currentSection = 0;
+const answers = {};
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+function getStatus(score) { return score >= 70 ? "green" : score >= 40 ? "amber" : "red"; }
+
+function getScore(id) {
+  const s = SECTIONS.find(s => s.id === id);
+  let total = 0, max = s.questions.length * 2;
+  s.questions.forEach(q => { if (answers[q.id] !== undefined) total += q.scores[answers[q.id]]; });
+  return Math.round((total / max) * 100);
+}
+
+function answeredCount(idx) {
+  return SECTIONS[idx].questions.filter(q => answers[q.id] !== undefined).length;
+}
+
+function isComplete(idx) {
+  return SECTIONS[idx].questions.every(q => answers[q.id] !== undefined);
+}
+
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById('screen-' + id).classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ─── Progress ─────────────────────────────────────────────────────────────────
+
+function renderProgress() {
+  const answered = answeredCount(currentSection);
+  const total    = SECTIONS[currentSection].questions.length;
+  const pct      = ((currentSection + answered / total) / SECTIONS.length) * 100;
+
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-count').textContent = answered + ' / ' + total + ' answered';
+
+  document.getElementById('progress-dots').innerHTML = SECTIONS.map((_, i) => {
+    const cls = i < currentSection ? 'done' : i === currentSection ? 'active' : 'todo';
+    return `<div class="dot ${cls}"></div>`;
+  }).join('');
+}
+
+// ─── Section Render ───────────────────────────────────────────────────────────
+
+function renderSection() {
+  renderProgress();
+
+  const sec      = SECTIONS[currentSection];
+  const nextSec  = SECTIONS[currentSection + 1];
+  const complete = isComplete(currentSection);
+
+  let html = `
+    <div class="section-header">
+      <div class="section-number">Section ${sec.number} of ${SECTIONS.length}</div>
+      <div class="section-title">${sec.emoji} ${sec.title}</div>
+      <div class="section-tagline">${sec.tagline}</div>
+    </div>`;
+
+  sec.questions.forEach((q, i) => {
+    html += `<div class="question-block">`;
+
+    if (q.isTest) {
+      html += `
+        <div class="test-callout">
+          <span style="font-size:17px;flex-shrink:0">🏃</span>
+          <p>Physical test — do this movement first, then select your answer below.</p>
+        </div>`;
+    }
+
+    html += `
+      <div class="question-card">
+        <p class="question-text">
+          <span class="q-badge">Q${i + 1}</span>${q.text}
+        </p>`;
+
+    if (q.note) {
+      html += `<p class="question-note">💡 ${q.note}</p>`;
+    }
+
+    html += `<div class="options">`;
+
+    q.options.forEach((opt, oi) => {
+      const sel = answers[q.id] === oi;
+      html += `
+        <button
+          class="option-btn${sel ? ' selected' : ''}"
+          onclick="selectAnswer('${q.id}', ${oi})"
+          onmouseover="if(!this.classList.contains('selected')){this.style.borderColor='#aaa';this.style.background='#fafafa'}"
+          onmouseout="if(!this.classList.contains('selected')){this.style.borderColor='#e5e5e5';this.style.background='#fff'}">
+          <span class="option-radio${sel ? ' checked' : ''}">${sel ? '✓' : ''}</span>
+          ${opt}
+        </button>`;
+    });
+
+    html += `</div></div></div>`;
+  });
+
+  const btnLabel = complete
+    ? (nextSec ? `Continue to ${nextSec.title} →` : 'See My Results →')
+    : `Answer all ${sec.questions.length} questions to continue`;
+
+  html += `
+    <button
+      class="btn-continue ${complete ? 'ready' : 'locked'}"
+      onclick="${complete ? 'nextSection()' : ''}"
+      ${!complete ? 'disabled' : ''}>
+      ${btnLabel}
+    </button>`;
+
+  document.getElementById('assessment-content').innerHTML = html;
+}
+
+// ─── Interactions ─────────────────────────────────────────────────────────────
+
+function selectAnswer(qId, idx) {
+  answers[qId] = idx;
+  renderSection();
+}
+
+function startAssessment() {
+  currentSection = 0;
+  showScreen('assessment');
+  renderSection();
+}
+
+function nextSection() {
+  if (!isComplete(currentSection)) return;
+  if (currentSection < SECTIONS.length - 1) {
+    currentSection++;
+    showScreen('assessment');
+    renderSection();
+  } else {
+    showResults();
+  }
+}
+
+// ─── Results ──────────────────────────────────────────────────────────────────
+
+const BADGE_CLASS = { green: 'badge-ready', amber: 'badge-amber', red: 'badge-red' };
+const BADGE_LABEL = { green: '✓ Structurally Ready', amber: '⚠ Needs Attention', red: '↑ Priority Focus' };
+
+function showResults() {
+  const scores = SECTIONS.map(s => {
+    const score  = getScore(s.id);
+    const status = getStatus(score);
+    return { ...s, score, status };
+  });
+
+  const overall  = Math.round(scores.reduce((a, s) => a + s.score, 0) / scores.length);
+  const oStatus  = getStatus(overall);
+  const weakest  = scores.reduce((a, b) => a.score < b.score ? a : b);
+  const allGood  = scores.every(s => s.status === 'green');
+  const redCount = scores.filter(s => s.status === 'red').length;
+
+  const summary = allGood
+    ? "All four pillars are solid. Keep doing what you're doing — the foundation is there."
+    : redCount > 0
+      ? `Your priority is <strong>${weakest.title}</strong>. Start there and everything else improves as a result.`
+      : `You're in reasonable shape overall. Focusing on <strong>${weakest.title}</strong> will give you the biggest return.`;
+
+  let html = `
+    <div class="overall-card">
+      <p class="overall-eyebrow">Your overall score</p>
+      <div class="overall-score-row">
+        <span class="overall-score">${overall}</span>
+        <span class="overall-denom">/100</span>
+      </div>
+      <div class="overall-status-badge">${BADGE_LABEL[oStatus]}</div>
+      <p class="overall-summary">${summary}</p>
+    </div>
+
+    <div class="mini-strip">
+      ${scores.map(s => `
+        <div class="mini-card">
+          <span class="mini-emoji">${s.emoji}</span>
+          <span class="mini-score">${s.score}</span>
+          <span class="mini-label">${s.title.split(' ')[0]}</span>
+        </div>`).join('')}
+    </div>
+
+    <p class="results-heading">Your detailed breakdown</p>`;
+
+  scores.forEach(s => {
+    html += `
+      <div class="pillar-card">
+        <div class="pillar-body">
+          <div class="pillar-row">
+            <div class="pillar-left">
+              <div class="pillar-name-row">
+                <span class="pillar-emoji">${s.emoji}</span>
+                <span class="pillar-name">${s.title}</span>
+              </div>
+              <p class="pillar-tagline">${s.tagline}</p>
+            </div>
+            <div class="pillar-score-wrap">
+              <div class="pillar-score">${s.score}</div>
+              <div class="pillar-denom">out of 100</div>
+            </div>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${s.score}%"></div>
+          </div>
+          <span class="status-badge ${BADGE_CLASS[s.status]}">${BADGE_LABEL[s.status]}</span>
+        </div>
+        <button class="rec-toggle" onclick="toggleRec(this)">
+          <span>What should I do?</span>
+          <span class="arrow">▾</span>
+        </button>
+        <div class="rec-body">
+          <p class="rec-text">${RECS[s.id][s.status]}</p>
+        </div>
+      </div>`;
+  });
+
+  html += `
+    <div class="retake-wrap">
+      <button class="btn-retake" onclick="retake()">↺ Retake Assessment</button>
+    </div>
+    <p class="science-footer">
+      Research basis: Cook & Purdam (2009) · Magnusson et al. (2010) · Behm & Chaouachi (2011)<br>
+      Ludewig & Cook (2000) · Hansraj (2014) · Sale (1988) · McGill (2010)
+    </p>`;
+
+  document.getElementById('results-content').innerHTML = html;
+  showScreen('results');
+
+  setTimeout(() => {
+    document.querySelectorAll('.bar-fill').forEach(bar => {
+      const w = bar.style.width;
+      bar.style.width = '0%';
+      requestAnimationFrame(() => { bar.style.width = w; });
+    });
+  }, 120);
+}
+
+function toggleRec(btn) {
+  const body  = btn.nextElementSibling;
+  const arrow = btn.querySelector('.arrow');
+  const open  = body.classList.toggle('open');
+  arrow.style.transform = open ? 'rotate(180deg)' : 'none';
+}
+
+function retake() {
+  currentSection = 0;
+  Object.keys(answers).forEach(k => delete answers[k]);
+  showScreen('welcome');
+}
+</script>
+</body>
+</html>
